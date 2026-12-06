@@ -1,0 +1,28 @@
+# secrets
+.env
+
+# environment
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+
+# data and generated files
+data/
+storage/
+*.pdf
+out*.txt
+*_results.txt
+eval_report*.txt
+
+# scratch scripts (مش جزء من المشروع)
+diag*.py
+diagnose.py
+compare_extractors.py
+ping_llm.py
+test_arabic.py
+test_embed.py
+test_store.py
+test_fix.py
+test_rag.py
+eval_quick.py

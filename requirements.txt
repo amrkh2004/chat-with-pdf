@@ -1,0 +1,14 @@
+faiss-cpu==1.16.0
+fastapi==0.165.0
+google-genai==3.6.1
+numpy==2.5.5
+pydantic==2.14.4
+pymupdf==2.2
+python-dotenv==1.2.4
+python-multipart==0.0.34
+requests==2.34.2
+sentence-transformers==6.3.0
+streamlit==1.68.0
+torch==2.15.0
+transformers==5.24.1
+uvicorn==0.55.0
