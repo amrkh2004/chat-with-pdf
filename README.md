@@ -4,7 +4,7 @@ Upload a PDF (Arabic, English, or mixed), ask questions about it, and get answer
 **with citations and page numbers**. If the document does not contain the answer,
 the system says so instead of making something up.
 
-<p align="center"><img src="docs/screenshot.png" width="800" alt="App screenshot"></p>
+<p align="center"><img src="docs/screenshot.jpeg" width="800" alt="App screenshot"></p>
 
 ## Features
 - Arabic + English PDFs, with Arabic-specific text cleanup (Unicode normalization, extraction-glitch fixes)
