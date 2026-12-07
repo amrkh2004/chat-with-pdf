@@ -80,6 +80,7 @@ Run it: `python -m eval.run_eval --tag "my-experiment"` (results are appended to
 - No OCR: scanned PDFs are rejected.
 - Pure semantic search is weak on exact codes and numbers (hybrid BM25 + dense search would help).
 - Small evaluation set from a single document.
+- PDFs whose fonts lack a proper Unicode mapping extract as garbage; the pipeline detects this (share of unexpected characters) and rejects the file instead of indexing noise. OCR would be the next step.
 
 ## Future work
 Hybrid search, conversation-aware question rewriting, OCR for scanned PDFs, a reranker, a local LLM option.

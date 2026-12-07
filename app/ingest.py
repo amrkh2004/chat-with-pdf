@@ -296,6 +296,26 @@ def is_probably_scanned(pages: list[Page], min_chars_per_page: int = 30) -> bool
     empty = sum(1 for p in pages if len(p.text.strip()) < min_chars_per_page)
     return empty / len(pages) > 0.8
 
+# ---------------------------------------------------------------
+# 5.5) اكتشاف النص التالف (مشاكل ترميز الخطوط في الـ PDF)
+# ---------------------------------------------------------------
+def garbled_ratio(pages: list[Page]) -> float:
+    """
+    نسبة الحروف "الغريبة" (مش عربية ولا ASCII) من إجمالي الحروف.
+    النص السليم قريب من الصفر، والاستخراج التالف بيطلع نسبة عالية.
+    بنطبّق NFKC الأول عشان الأشكال المتصلة والـ ligatures متتحسبش غلط.
+    """
+    letters = weird = 0
+    for p in pages:
+        for ch in unicodedata.normalize("NFKC", p.text):
+            if not ch.isalpha():
+                continue
+            letters += 1
+            code = ord(ch)
+            if not (code < 128 or 0x0600 <= code <= 0x06FF or 0x0750 <= code <= 0x077F):
+                weird += 1
+    return weird / letters if letters else 0.0
+
 def drop_chart_noise(pages: list[Page]) -> list[Page]:
     """يشيل السطور اللي كلها أرقام (غالباً محاور رسوم بيانية)."""
     number_only = re.compile(r"[\d.,%()+\-–\s]+")
@@ -316,6 +336,11 @@ def load_pdf(pdf_path: str | Path) -> list[Page]:
         raise ValueError(
             "الملف ده غالباً ممسوح ضوئياً (صور من غير نص). "
             "محتاج OCR وده لسه مش مدعوم."
+        )
+    if garbled_ratio(pages) > 0.2:
+        raise ValueError(
+            "النص المستخرج من الملف ده تالف (غالباً مشكلة ترميز خطوط في الـ PDF). "
+            "جرّب نسخة تانية من الملف أو استخدم OCR."
         )
 
     pages = remove_repeated_lines(pages)

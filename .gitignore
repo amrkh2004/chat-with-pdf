@@ -2,7 +2,7 @@
 .env
 
 # environment
-.venv/
+.venv*/
 __pycache__/
 *.pyc
 .vscode/
@@ -26,3 +26,4 @@ test_store.py
 test_fix.py
 test_rag.py
 eval_quick.py
+out*.json
