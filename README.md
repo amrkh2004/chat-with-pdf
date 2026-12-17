@@ -53,21 +53,27 @@ A free Gemini API key is available from Google AI Studio. Note that free-tier co
 may be used by Google to improve its products, so do not upload private documents.
 
 ## Evaluation
-43 questions (35 answerable, 8 not answerable) on one Arabic World Bank report
-(`<link to the report>`; not included in this repo). Questions were written with the help
-of an AI assistant while looking at the text, so they are easier than real user questions.
+93 questions over 3 documents: a World Bank report (Arabic, 8 pages), an arXiv paper
+(English, 11 pages) and the Egyptian constitution (Arabic, 54 pages). 77 are answerable
+(including 8 cross-language questions) and 16 are not. Questions were written with the
+help of an AI assistant while looking at the text, so they are easier than real user
+questions. Two expected-answer lists (c14, c19) were widened after manually confirming
+that the model's answers were correct.
 
-| Setup | Hit@1 | Hit@3 | MRR | Correct | Cited | Refusal |
-|---|---|---|---|---|---|---|
-| Chunk 900/150, top_k=5, no citation retry | 0.80 | 0.94 | 0.86 | 0.94 | 0.91 | 1.00 |
-| **Chunk 900/150, top_k=5 + citation retry (default)** | **0.80** | **0.94** | **0.86** | **0.94** | **0.94** | **1.00** |
-| Chunk 550/100, top_k=5 + citation retry | 0.74 | 0.89 | 0.81 | 0.91 | 0.91 | 1.00 |
+| Retrieval | Hit@1 | Hit@3 | Hit@5 | MRR | Correct | Cited | Refusal |
+|---|---|---|---|---|---|---|---|
+| Dense (multilingual-e5-small) | 0.74 | 0.95 | 0.96 | 0.84 | 73/77 | 75/77 | 16/16 |
+| **Hybrid (dense + BM25, RRF) — default** | **0.79** | 0.95 | **0.99** | **0.87** | **74/77** | **76/77** | 16/16 |
 
-- *Hit@k / MRR*: is the chunk containing the answer in the top-k retrieved?
-- *Correct*: expected numbers appear in the answer. *Cited*: the cited passages contain them.
-- *Refusal*: unanswerable questions are refused.
+Hybrid fixed the two questions that dense search missed (an exact-code lookup and a
+chunk diluted by references) without hurting refusals. One constitution question got worse,
+and the cross-language question that asks in Arabic about an English paper still fails
+(BM25 cannot help when the two languages share no words). Differences of one question are
+within run-to-run noise, so treat them as indicative.
 
-Run it: `python -m eval.run_eval --tag "my-experiment"` (results are appended to `eval/results_log.csv`).
+Run it: `python -m eval.run_eval --hybrid --tag "my-experiment"` (results are appended to `eval/results_log.csv`).
+
+Scores shown next to sources in hybrid mode are fusion scores (about 0.03), not cosine similarities.
 
 ## What I learned
 - Arabic PDF extraction is messy: some words come out with reversed "لا" ligatures (e.g. "دوالرات" instead of "دولارات"). NFKC normalization plus a few safe rule-based fixes helped; the rest is a known limitation.

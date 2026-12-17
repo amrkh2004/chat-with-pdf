@@ -5,7 +5,7 @@ FastAPI: رفع PDF، والسؤال عنه.
 التشغيل (من الفولدر الرئيسي):
     python -m uvicorn app.api:app --port 8000
 """
-
+import os
 import json
 import logging
 import tempfile
@@ -28,7 +28,8 @@ logger = logging.getLogger("chat-with-pdf")
 
 DOCS_DIR = Path("storage/docs")
 MAX_UPLOAD_MB = 20
-
+# وضع البحث: hybrid (بالمعنى + بالكلمات) أو dense (بالمعنى بس). الافتراضي hybrid.
+HYBRID = os.getenv("RETRIEVAL", "hybrid").lower() == "hybrid"
 # الحاجات اللي بتتحمّل مرة واحدة وقت تشغيل السيرفر
 state: dict = {"docs": {}}
 
@@ -45,6 +46,7 @@ async def lifespan(app: FastAPI):
             meta = json.loads((folder / "meta.json").read_text(encoding="utf-8"))
             state["docs"][folder.name] = {"store": VectorStore.load(folder), "meta": meta}
     logger.info("جاهز. عدد الملفات المحفوظة: %d", len(state["docs"]))
+    logger.info("وضع البحث: %s", "hybrid" if HYBRID else "dense")
     yield
 
 
@@ -155,7 +157,9 @@ def ask(req: AskRequest):
     if doc is None:
         raise HTTPException(404, "الملف ده مش موجود. ارفعه الأول.")
 
-    pipeline = RAGPipeline(doc["store"], state["embedder"], state["llm"], top_k=req.top_k)
+    pipeline = RAGPipeline(
+        doc["store"], state["embedder"], state["llm"], top_k=req.top_k, hybrid=HYBRID
+    )
     try:
         answer = pipeline.ask(req.question)
     except Exception:

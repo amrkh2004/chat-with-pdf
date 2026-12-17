@@ -1,6 +1,6 @@
 """
 rag.py
-الـ Pipeline كامل: سؤال -> Embedding -> بحث في FAISS -> Prompt -> LLM -> إجابة مع مصادر.
+الـ Pipeline كامل: سؤال -> Embedding -> بحث (بالمعنى أو هجين) -> Prompt -> LLM -> إجابة مع مصادر.
 """
 
 import re
@@ -58,15 +58,26 @@ def build_context(results: list[tuple[Chunk, float]]) -> str:
 
 
 class RAGPipeline:
-    def __init__(self, store: VectorStore, embedder: Embedder, llm: LLM, top_k: int = 5):
+    def __init__(
+        self,
+        store: VectorStore,
+        embedder: Embedder,
+        llm: LLM,
+        top_k: int = 5,
+        hybrid: bool = False,
+    ):
         self.store = store
         self.embedder = embedder
         self.llm = llm
         self.top_k = top_k
+        self.hybrid = hybrid  # True = بحث بالمعنى + بالكلمات (BM25)
 
     def ask(self, question: str) -> Answer:
         query_vector = self.embedder.embed_query(question)
-        retrieved = self.store.search(query_vector, k=self.top_k)
+        if self.hybrid:
+            retrieved = self.store.search_hybrid(query_vector, question, k=self.top_k)
+        else:
+            retrieved = self.store.search(query_vector, k=self.top_k)
 
         user_message = (
             f"<context>\n{build_context(retrieved)}\n</context>\n\n"
