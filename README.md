@@ -57,24 +57,31 @@ may be used by Google to improve its products, so do not upload private document
 (English, 11 pages) and the Egyptian constitution (Arabic, 54 pages). 77 are answerable
 (including 8 cross-language questions) and 16 are not. Questions were written with the
 help of an AI assistant while looking at the text, so they are easier than real user
-questions. Two expected-answer lists (c14, c19) were widened after manually confirming
-that the model's answers were correct.
+questions. Several expected-answer lists (c05, c14, c17, c19 and others) were widened after
+manually confirming that the model's answers were correct: the first versions missed Arabic
+case endings (e.g. "خمسون" vs "خمسين") and phrasing like "six Gregorian years".
 
-| Retrieval | Hit@1 | Hit@3 | Hit@5 | MRR | Correct | Cited | Refusal |
-|---|---|---|---|---|---|---|---|
-| Dense (multilingual-e5-small) | 0.74 | 0.95 | 0.96 | 0.84 | 73/77 | 75/77 | 16/16 |
-| **Hybrid (dense + BM25, RRF) — default** | **0.79** | 0.95 | **0.99** | **0.87** | **74/77** | **76/77** | 16/16 |
+| Document | Retrieval | Hit@1 | Hit@3 | Hit@5 | MRR | Correct | Cited | Refusal |
+|---|---|---|---|---|---|---|---|---|
+| Report (35+8) | Dense | 0.80 | 0.94 | 0.94 | 0.86 | 33/35 | 34/35 | 8/8 |
+| | **Hybrid** | 0.80 | 0.91 | **1.00** | 0.87 | **35/35** | **35/35** | 8/8 |
+| Paper (20+4) | Dense | 0.65 | 0.90 | 0.95 | 0.78 | 19/20 | 19/20 | 4/4 |
+| | **Hybrid** | **0.80** | **0.95** | 0.95 | **0.88** | 19/20 | 19/20 | 4/4 |
+| Constitution (22+4) | Dense | 0.73 | 1.00 | 1.00 | 0.86 | 22/22 | 22/22 | 4/4 |
+| | Hybrid | 0.77 | 1.00 | 1.00 | 0.86 | 22/22 | 22/22 | 4/4 |
+| **All (77+16)** | Dense | 0.74 | 0.95 | 0.96 | 0.84 | 74/77 | 75/77 | 16/16 |
+| | **Hybrid (default)** | **0.79** | 0.95 | **0.99** | **0.87** | **76/77** | 76/77 | 16/16 |
 
-Hybrid fixed the two questions that dense search missed (an exact-code lookup and a
-chunk diluted by references) without hurting refusals. One constitution question got worse,
-and the cross-language question that asks in Arabic about an English paper still fails
-(BM25 cannot help when the two languages share no words). Differences of one question are
-within run-to-run noise, so treat them as indicative.
+Each configuration was run once (the LLM is not fully deterministic) and the "All" row is
+computed from per-document counts, so read differences of one or two questions as indicative.
+Hybrid fixed the two report questions that dense search missed (an exact-code lookup and a chunk
+diluted by references) without hurting refusals. The one remaining failure is an Arabic question
+about the English paper: BM25 cannot help when the two languages share no words.
 
-Run it: `python -m eval.run_eval --hybrid --tag "my-experiment"` (results are appended to `eval/results_log.csv`).
+Run it: `python -m eval.run_eval --hybrid --tag "my-experiment"` (per-document results are appended
+to `eval/results_log.csv`).
 
 Scores shown next to sources in hybrid mode are fusion scores (about 0.03), not cosine similarities.
-
 ## What I learned
 - Arabic PDF extraction is messy: some words come out with reversed "لا" ligatures (e.g. "دوالرات" instead of "دولارات"). NFKC normalization plus a few safe rule-based fixes helped; the rest is a known limitation.
 - E5 models need `query:` / `passage:` prefixes, and the default multilingual MiniLM truncates at 128 tokens, which is why I used multilingual-e5-small (512).
